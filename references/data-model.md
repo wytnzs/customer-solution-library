@@ -96,6 +96,9 @@ ANON-0001      脱敏案例（对外材料用）
 
 ## 主档案 YAML
 
+> `wechat_id` 是微信匹配用的稳定字段：优先于 `aliases` 里的「微信：xxx」。
+> 客户库反查微信时先读它；没有才回退到别名/姓名/手机号。
+
 ```yaml
 ---
 type: customer_profile
@@ -103,6 +106,7 @@ customer_id: CUST-0001
 display_name: 杭州三口之家
 aliases:
   - 张先生
+wechat_id: wxid_zhangwei2026
 customer_type:
   - insurance_client
 business_line:
