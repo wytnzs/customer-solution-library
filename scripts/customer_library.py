@@ -102,6 +102,7 @@ type: customer_profile
 customer_id:
 display_name:
 aliases: []
+wechat_id:
 customer_type: []
 business_line: []
 status: active
@@ -203,6 +204,13 @@ ID_CARD_RE = re.compile(r"(?<!\d)\d{17}[\dXx](?!\d)")
 BANK_CARD_RE = re.compile(r"(?<!\d)\d{16,19}(?!\d)")
 POLICY_RE = re.compile(r"(保单号|合同号|保单编号)[:：]?\s*[A-Za-z0-9-]{6,}")
 BIRTHDAY_RE = re.compile(r"(?:生日|出生)[:：]?\s*(19|20)?(\d{2})\s*[年\-/\.]\s*(\d{1,2})\s*[月\-/\.]\s*(\d{1,2})\s*日?")
+WECHAT_ID_RE = re.compile(r"(?:微信|微信号|wechat)\s*[:：]?\s*(wxid_[A-Za-z0-9]+|[A-Za-z][-_A-Za-z0-9]{5,19})", re.I)
+
+
+def extract_wechat_id(text: str) -> str:
+    """只认微信/微信号上下文里的 ID，避免把普通英文当微信号。"""
+    match = WECHAT_ID_RE.search(text)
+    return match.group(1) if match else ""
 
 
 def extract_birthday(text: str) -> str:
@@ -353,6 +361,7 @@ def build_index(base: Path) -> list[dict[str, str]]:
                 "customer_id": scalar(fm.get("customer_id", "")),
                 "display_name": scalar(fm.get("display_name", "")),
                 "aliases": scalar(fm.get("aliases", "")),
+                "wechat_id": scalar(fm.get("wechat_id", "")),
                 "source": scalar(fm.get("source", "")),
                 "age_range": scalar(fm.get("age_range", "")),
                 "income_range": scalar(fm.get("income_range", "")),
@@ -1853,6 +1862,9 @@ def build_profile_draft(base: Path, anchors: dict[str, list[str]], text: str) ->
     birthday = extract_birthday(text)
     if birthday:
         body = body.replace("birthday:\n", f"birthday: {birthday}\n", 1)
+    wechat_id = extract_wechat_id(text)
+    if wechat_id:
+        body = body.replace("wechat_id:\n", f"wechat_id: {wechat_id}\n", 1)
     # Persist identity anchors into the body's 基础事实 section so later
     # fragments can match on secondary anchors (family/city/source), not just
     # the name. This is what makes the "already exists → update" loop work.
@@ -1865,6 +1877,7 @@ def build_profile_draft(base: Path, anchors: dict[str, list[str]], text: str) ->
         f"- 年龄区间：{dem.get('age_range') or '待确认'}",
         f"- 收入区间：{dem.get('income_range') or '待确认'}",
         f"- 生日：{birthday or '待确认'}",
+        f"- 微信号：{wechat_id or '待确认'}",
     ]
     body = body.replace("## 基础事实\n\n", "## 基础事实\n\n" + "\n".join(fact_lines) + "\n", 1)
     return body, {"customer_id": cid, "display_name": display, "completeness": completeness}
@@ -3201,6 +3214,7 @@ def _build_import_profile(base: Path, record: dict[str, str], cid: str) -> str:
     values = {
         "customer_id": cid,
         "display_name": record.get("name", ""),
+        "wechat_id": record.get("wechat", ""),
         "source": record.get("source", "") or "批量导入",
         "city": record.get("city", ""),
         "birthday": record.get("birthday", ""),
