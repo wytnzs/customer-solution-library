@@ -31,3 +31,8 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python scripts/test_agent_journeys.py
+
+      - name: Run wechat_id tests
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python scripts/test_wechat_id.py
